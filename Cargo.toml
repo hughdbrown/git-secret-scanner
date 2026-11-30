@@ -2,6 +2,9 @@
 name = "git-secret-scanner"
 version = "0.1.0"
 edition = "2024"
+description = "Scan a git repository for secrets before they are pushed"
+keywords = ["git", "secrets", "security", "pre-commit"]
+categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
 anyhow = "1.0.105"
