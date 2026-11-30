@@ -13,7 +13,7 @@ use clap::{Parser, ValueEnum};
 use regex::Regex;
 use serde_json::{Value, json};
 
-use rules::{Rule, is_fixture, redact, rules, scan_line, sensitive_file};
+use rules::{Rules, is_fixture, redact, rules, scan_line, sensitive_file};
 
 const IGNORE_FILE: &str = ".secret-scanner-ignore";
 const BASELINE_FILE: &str = ".secret-scanner-baseline";
@@ -120,7 +120,7 @@ fn config_lines(path: &str) -> Result<Vec<String>> {
 }
 
 struct Scanner {
-    rules: Vec<Rule>,
+    rules: Rules,
     ignore: Vec<Regex>,
     /// Fingerprints of accepted findings.
     baseline: HashSet<String>,
