@@ -138,3 +138,89 @@ fn outside_a_repository_is_an_error() {
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
 }
+
+#[test]
+fn baseline_accepts_known_findings_and_still_reports_new_ones() {
+    let dir = repo("baseline");
+    fs::write(dir.join("a.txt"), format!("{}\n", token())).unwrap();
+    assert_eq!(scan(&dir, &[]).0, 1);
+    assert_eq!(scan(&dir, &["--write-baseline"]).0, 0);
+    let baseline = fs::read_to_string(dir.join(".secret-scanner-baseline")).unwrap();
+    assert!(baseline.contains("github-token a.txt"), "{baseline}");
+    assert!(
+        !baseline.contains(&token()),
+        "baseline must not hold the secret"
+    );
+    assert_eq!(scan(&dir, &[]), (0, String::new()));
+
+    // Moving the accepted secret to another line keeps it accepted.
+    fs::write(dir.join("a.txt"), format!("\n\n{}\n", token())).unwrap();
+    assert_eq!(scan(&dir, &[]).0, 0);
+    // A different secret in the same file is new.
+    fs::write(dir.join("a.txt"), format!("{}\n{}X\n", token(), token())).unwrap();
+    let (code, out) = scan(&dir, &[]);
+    assert_eq!((code, out.lines().count()), (1, 1), "{out}");
+    assert!(out.starts_with("a.txt:2:"), "{out}");
+}
+
+#[test]
+fn json_and_sarif_are_valid_and_redacted() {
+    let dir = repo("formats");
+    fs::write(dir.join(".env"), format!("A=1\nTOKEN={}\n", token())).unwrap();
+
+    let (code, out) = scan(&dir, &["--format", "json"]);
+    assert_eq!(code, 1);
+    assert!(!out.contains(&token()));
+    let json: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(json[0]["rule"], "sensitive-file");
+    assert_eq!(json[0]["line"], serde_json::Value::Null);
+    assert_eq!(json[1]["rule"], "github-token");
+    assert_eq!(json[1]["path"], ".env");
+    assert_eq!(json[1]["line"], 2);
+    assert_eq!(json[1]["match"], "ghp_… (40 chars)");
+    assert_eq!(json[1]["fingerprint"].as_str().unwrap().len(), 16);
+
+    let (code, out) = scan(&dir, &["--format", "sarif"]);
+    assert_eq!(code, 1);
+    assert!(!out.contains(&token()));
+    let sarif: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(sarif["version"], "2.1.0");
+    let results = sarif["runs"][0]["results"].as_array().unwrap();
+    assert_eq!(results.len(), 2);
+    let location = &results[1]["locations"][0]["physicalLocation"];
+    assert_eq!(location["artifactLocation"]["uri"], ".env");
+    assert_eq!(location["region"]["startLine"], 2);
+
+    // A clean scan still emits a valid, empty document.
+    fs::remove_file(dir.join(".env")).unwrap();
+    assert_eq!(scan(&dir, &["--format", "json"]), (0, "[]\n".to_string()));
+}
+
+#[test]
+fn range_limits_history_and_rejects_options() {
+    let dir = repo("range");
+    fs::write(dir.join("a.txt"), format!("{}\n", token())).unwrap();
+    git(&dir, &["add", "."]);
+    git(&dir, &["commit", "-qm", "one"]);
+    fs::write(dir.join("b.txt"), "clean\n").unwrap();
+    git(&dir, &["add", "."]);
+    git(&dir, &["commit", "-qm", "two"]);
+
+    assert_eq!(scan(&dir, &["--history"]).0, 1);
+    assert_eq!(scan(&dir, &["--history", "--range", "HEAD~1..HEAD"]).0, 0);
+    assert_eq!(scan(&dir, &["--history", "--range=--output=x"]).0, 2);
+    assert!(!dir.join("x").exists());
+}
+
+#[test]
+fn credential_files_report_word_only_passwords() {
+    let dir = repo("strict");
+    fs::write(dir.join("app.conf"), "password=correcthorsebattery\n").unwrap();
+    assert_eq!(scan(&dir, &[]).0, 0);
+    fs::write(dir.join(".env"), "PASSWORD=correcthorsebattery\n").unwrap();
+    let (_, out) = scan(&dir, &[]);
+    assert_eq!(
+        out,
+        ".env: sensitive-file\n.env:1: generic-secret: corr… (19 chars)\n"
+    );
+}

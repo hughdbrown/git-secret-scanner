@@ -97,8 +97,12 @@ pub fn rules() -> Vec<Rule> {
         .collect()
 }
 
-/// Returns `(rule id, redacted secret)` for every secret on the line.
-pub fn scan_line(rules: &[Rule], line: &str) -> Vec<(&'static str, String)> {
+/// Returns `(rule id, secret)` for every secret on the line. Callers must
+/// `redact` the secret before showing it.
+///
+/// `strict` is for files that exist to hold credentials (`.env`, `.npmrc`...):
+/// there the generic rule reports any non-placeholder value, random-looking or not.
+pub fn scan_line<'a>(rules: &[Rule], line: &'a str, strict: bool) -> Vec<(&'static str, &'a str)> {
     if line.contains("secret-scanner:allow") || line.contains("gitleaks:allow") {
         return Vec::new();
     }
@@ -114,12 +118,13 @@ pub fn scan_line(rules: &[Rule], line: &str) -> Vec<(&'static str, String)> {
                 continue;
             }
             if rule.id == GENERIC
+                && !strict
                 && !(secret.bytes().any(|b| b.is_ascii_digit()) && entropy(secret) >= 3.5)
             {
                 continue;
             }
             spans.push((m.start(), m.end()));
-            found.push((rule.id, redact(secret)));
+            found.push((rule.id, secret));
         }
     }
     found
@@ -161,7 +166,7 @@ fn entropy(s: &str) -> f64 {
         .sum()
 }
 
-fn redact(secret: &str) -> String {
+pub fn redact(secret: &str) -> String {
     let head: String = secret.chars().take(4).collect();
     format!("{head}… ({} chars)", secret.chars().count())
 }
@@ -305,7 +310,7 @@ pub(crate) mod tests {
         ];
         let rules = rules();
         for (id, line) in &cases {
-            let ids: Vec<&str> = scan_line(&rules, line).iter().map(|f| f.0).collect();
+            let ids: Vec<&str> = scan_line(&rules, line, false).iter().map(|f| f.0).collect();
             assert_eq!(ids, [*id], "line: {line}");
         }
         // Every rule is exercised by at least one case.
@@ -328,15 +333,30 @@ pub(crate) mod tests {
             format!("ghp_{} # secret-scanner:allow", fake(36)),
         ];
         for line in &lines {
-            assert!(scan_line(&rules, line).is_empty(), "line: {line}");
+            assert!(scan_line(&rules, line, false).is_empty(), "line: {line}");
         }
     }
 
     #[test]
     fn findings_are_redacted() {
         let secret = format!("ghp_{}", fake(36));
-        let found = scan_line(&rules(), &secret);
-        assert_eq!(found, [("github-token", "ghp_… (40 chars)".to_string())]);
+        assert_eq!(
+            scan_line(&rules(), &secret, false),
+            [("github-token", secret.as_str())]
+        );
+        assert_eq!(redact(&secret), "ghp_… (40 chars)");
+    }
+
+    #[test]
+    fn strict_files_report_word_only_passwords() {
+        let rules = rules();
+        let line = "DB_PASSWORD=correcthorsebattery";
+        assert!(scan_line(&rules, line, false).is_empty());
+        assert_eq!(
+            scan_line(&rules, line, true),
+            [(GENERIC, "correcthorsebattery")]
+        );
+        assert!(scan_line(&rules, "DB_PASSWORD=${VAULT_PASSWORD}", true).is_empty());
     }
 
     #[test]

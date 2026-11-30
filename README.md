@@ -17,7 +17,9 @@ git-secret-scanner              # working tree: tracked files plus untracked, no
 git-secret-scanner src/ a.toml  # only these paths
 git-secret-scanner --staged     # only what is staged for the next commit
 git-secret-scanner --history    # every line ever added, in every commit on every ref
+git-secret-scanner --history --range origin/main..HEAD   # only these commits (for CI)
 git-secret-scanner --install-hook   # write a pre-commit hook that runs --staged
+git-secret-scanner --format json    # or sarif, for CI and GitHub code scanning
 ```
 
 Run it from the repository root. In a subdirectory it scans only that subdirectory.
@@ -48,9 +50,24 @@ not enough once it has been pushed.
   ^tests/fixtures/
   ```
 
+## Adopting it on an existing repository
+
+```sh
+git-secret-scanner --write-baseline            # or with --history
+git add .secret-scanner-baseline
+```
+
+This records a fingerprint of every current finding (never the secret itself).
+Later scans report only findings that are not in the baseline. A fingerprint
+covers the rule, the file and the secret, so an accepted secret stays accepted
+when it moves to another line, and a new secret in the same file is still
+reported. Use the same mode to write the baseline as you use to scan.
+
 ## Limits
 
 - The generic `password/secret/token = value` rule only reports values that
-  contain a digit and look random, so a word-only password is missed.
+  contain a digit and look random, so a word-only password is missed. Files
+  that exist to hold credentials (`.env`, `.npmrc`, `*.tfvars`...) are the
+  exception: there any non-placeholder value is reported.
 - A secret split across lines is missed, except private keys (the header is enough).
 - Binary files are skipped.
