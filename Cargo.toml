@@ -1,11 +1,12 @@
 [package]
 name = "git-secret-scanner"
-version = "0.1.0"
-edition = "2024"
+version = "1.1.1"
+edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Scan a git repository for secrets before they are pushed"
 keywords = ["git", "secrets", "security", "pre-commit"]
 categories = ["command-line-utilities", "development-tools"]
+repository = "https://gitlab.com/hughdbrown/git-secret-scanner"
 
 [dependencies]
 anyhow = "1.0.105"
