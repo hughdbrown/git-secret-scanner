@@ -1,11 +1,53 @@
-# Mirrors .github/workflows/ci.yml.
-test:
+# Runs on every push and merge request. The test stage mirrors `just test`;
+# the build stage keeps a Linux release binary for the default branch and tags.
+stages:
+  - test
+  - build
+
+# One pipeline per change: a branch with an open merge request runs only the
+# merge-request pipeline, not a second branch pipeline.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+variables:
+  # Inside the project directory so the cache below can hold downloaded crates.
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+
+default:
   image: rust:latest
+  cache:
+    key:
+      files:
+        - Cargo.lock
+    paths:
+      - .cargo/registry/
+      - target/
+
+test:
+  stage: test
   variables:
-    GIT_DEPTH: 0 # the self-scan below reads history
+    GIT_DEPTH: 0 # the self-scan reads the whole history
   script:
     - rustup component add rustfmt clippy
     - cargo fmt --check
-    - cargo clippy --all-targets -- -D warnings
-    - cargo test
-    - cargo run --quiet -- --history
+    - cargo clippy --locked --all-targets -- -D warnings
+    - cargo test --locked
+    - cargo run --locked --quiet -- --history
+
+build:
+  stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+  script:
+    - cargo build --release --locked
+  artifacts:
+    name: git-secret-scanner-$CI_COMMIT_REF_SLUG-linux-x86_64
+    paths:
+      - target/release/git-secret-scanner
+    expire_in: 30 days
