@@ -76,7 +76,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ),
     (
         "uri-credentials",
-        r"\b[a-z][a-z0-9+.-]*://[^\s:/@]+:[^\s:/@]+@",
+        r"\b[a-z][a-z0-9+.-]*://[^\s:/@]+:([^\s:/@]{6,})@",
     ),
     // shortcut: only values with a digit and entropy >= 3.5 are reported, so
     // word-only passwords are missed; tune here if that trade-off is wrong for you.
@@ -131,6 +131,8 @@ pub fn scan_line<'a>(rules: &[Rule], line: &'a str, strict: bool) -> Vec<(&'stat
 }
 
 fn is_placeholder(secret: &str) -> bool {
+    // Whole-value stand-ins, mostly seen as URL passwords in tests and docs.
+    const STAND_INS: &[&str] = &["password", "passwd", "secret", "hunter2"];
     const MARKERS: &[&str] = &[
         "example",
         "placeholder",
@@ -146,7 +148,7 @@ fn is_placeholder(secret: &str) -> bool {
         "<",
     ];
     let lower = secret.to_ascii_lowercase();
-    MARKERS.iter().any(|m| lower.contains(m))
+    STAND_INS.contains(&lower.as_str()) || MARKERS.iter().any(|m| lower.contains(m))
 }
 
 /// Shannon entropy in bits per byte.
@@ -167,8 +169,10 @@ fn entropy(s: &str) -> f64 {
 }
 
 pub fn redact(secret: &str) -> String {
-    let head: String = secret.chars().take(4).collect();
-    format!("{head}… ({} chars)", secret.chars().count())
+    let len = secret.chars().count();
+    // Four characters of a short password is most of it: show none.
+    let head: String = secret.chars().take(if len >= 16 { 4 } else { 0 }).collect();
+    format!("{head}… ({len} chars)")
 }
 
 /// Files that should not be committed at all, whatever they contain.
@@ -196,10 +200,13 @@ pub fn sensitive_file(path: &str) -> bool {
     ];
     let name = path.rsplit('/').next().unwrap_or(path);
     let extension = name.rsplit_once('.').map_or("", |(_, e)| e);
+    // Certificates and public keys are meant to be shared.
+    let public = extension == "pem" && (name.contains("cert") || name.contains("pub"));
     NAMES.contains(&name)
-        || EXTENSIONS.contains(&extension)
+        || (EXTENSIONS.contains(&extension) && !public)
         || name.starts_with(".env.")
-        || name.ends_with("_history")
+        // Shell and REPL history: .bash_history, .zsh_history, .psql_history...
+        || (name.starts_with('.') && name.ends_with("_history"))
         || path.ends_with(".docker/config.json")
 }
 
@@ -330,6 +337,7 @@ pub(crate) mod tests {
             format!("AWS_KEY=AKIA{}EXAMPLE", "IOSFODNN7"),
             "postgres://user:${DB_PASSWORD}@localhost/app".to_string(),
             "see https://example.com/docs:8080/a@b".to_string(),
+            "http://user:hunter2@host/ https://u:p@h ftp://alice:pw@h".to_string(),
             format!("ghp_{} # secret-scanner:allow", fake(36)),
         ];
         for line in &lines {
@@ -345,6 +353,7 @@ pub(crate) mod tests {
             [("github-token", secret.as_str())]
         );
         assert_eq!(redact(&secret), "ghp_… (40 chars)");
+        assert_eq!(redact("tr0ub4dor"), "… (9 chars)");
     }
 
     #[test]
@@ -377,7 +386,14 @@ pub(crate) mod tests {
         ] {
             assert!(sensitive_file(path), "{path}");
         }
-        for path in ["src/main.rs", "config.json", "keys.md", "environment.rs"] {
+        for path in [
+            "src/main.rs",
+            "config.json",
+            "keys.md",
+            "environment.rs",
+            "tls/server.cert.pem",
+            "index/git_function_history",
+        ] {
             assert!(!sensitive_file(path), "{path}");
         }
         assert!(is_fixture(".env.example"));
