@@ -1,0 +1,11 @@
+# Mirrors .github/workflows/ci.yml.
+test:
+  image: rust:latest
+  variables:
+    GIT_DEPTH: 0 # the self-scan below reads history
+  script:
+    - rustup component add rustfmt clippy
+    - cargo fmt --check
+    - cargo clippy --all-targets -- -D warnings
+    - cargo test
+    - cargo run --quiet -- --history

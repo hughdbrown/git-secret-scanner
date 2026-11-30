@@ -76,3 +76,8 @@ reported. Use the same mode to write the baseline as you use to scan.
 
 Most provider patterns are adapted from the default configuration of
 [Gitleaks](https://github.com/gitleaks/gitleaks) (MIT licence, © Zachary Rice).
+
+## Licence
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT licence](LICENSE-MIT), at your option.
