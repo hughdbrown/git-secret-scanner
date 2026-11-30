@@ -2,7 +2,8 @@ mod rules;
 
 use std::ffi::OsString;
 use std::fs;
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Write};
+use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 
 use anyhow::{Context, Result, ensure};
@@ -26,6 +27,10 @@ struct Cli {
     /// Scan every line ever added, in every commit on every ref
     #[arg(long)]
     history: bool,
+
+    /// Install a pre-commit hook that runs `git-secret-scanner --staged`
+    #[arg(long, conflicts_with_all = ["staged", "history", "paths"])]
+    install_hook: bool,
 
     /// Limit the scan to these files or directories
     paths: Vec<OsString>,
@@ -200,7 +205,40 @@ const PATCH_FLAGS: [&str; 6] = [
     "--dst-prefix=b/",
 ];
 
+fn install_hook() -> Result<()> {
+    // Ask git for the hooks directory so core.hooksPath and worktrees are respected.
+    let out = Command::new("git")
+        .args(["rev-parse", "--git-path", "hooks"])
+        .stderr(Stdio::inherit())
+        .output()
+        .context("running git rev-parse")?;
+    ensure!(out.status.success(), "git rev-parse failed");
+    let hooks = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim_end());
+    fs::create_dir_all(&hooks).with_context(|| format!("creating {}", hooks.display()))?;
+    let hook = hooks.join("pre-commit");
+    let mut options = fs::OpenOptions::new();
+    // create_new: never overwrite a hook the user already has.
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o755);
+    options
+        .open(&hook)
+        .and_then(|mut file| file.write_all(b"#!/bin/sh\nexec git-secret-scanner --staged\n"))
+        .with_context(|| {
+            format!(
+                "writing {} (add the scanner to an existing hook by hand)",
+                hook.display()
+            )
+        })?;
+    println!("installed {}", hook.display());
+    Ok(())
+}
+
 fn run(cli: &Cli) -> Result<usize> {
+    if cli.install_hook {
+        install_hook()?;
+        return Ok(0);
+    }
     let mut scanner = Scanner::new()?;
     if cli.staged {
         let args = [
