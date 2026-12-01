@@ -1,0 +1,3 @@
+You deleted the secret. Git kept it. git-secret-scanner --history scans every line ever added, in every commit on every ref. If it finds one: rotate it.
+
+Music: Sascha Ende, ende.app (CC BY 4.0)

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground: #0d1117; --panel: #161b22; --line: #30363d; --ink: #e6edf3; --dim: #9198a1; --bad: #ff7b72; --ok: #3fb950; --ps: #d29922; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { width: 100%; height: 100%; position: relative; color: var(--ink); font-family: Inter, sans-serif; }
+      #bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, #1b2330 0%, #0d1117 70%); }
+      .scene { position: absolute; inset: 0; }
+      #hook { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+      .h { font-size: 116px; font-weight: 900; letter-spacing: -0.035em; opacity: 0; }
+      #h2 { color: var(--bad); }
+      #win { position: absolute; left: 120px; top: 110px; width: 1680px; height: 610px; background: var(--panel); border: 2px solid var(--line); border-radius: 22px; opacity: 0; box-shadow: 0 40px 120px rgba(0, 0, 0, 0.55); }
+      #bar { height: 76px; border-bottom: 2px solid var(--line); display: flex; align-items: center; padding: 0 28px; gap: 14px; font: 400 28px "JetBrains Mono", monospace; color: var(--dim); position: relative; }
+      .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--line); }
+      #ttl { margin-left: 18px; }
+      .badge { position: absolute; right: 24px; top: 14px; height: 48px; line-height: 44px; padding: 0 22px; border-radius: 24px; border: 2px solid currentColor; font: 700 28px "JetBrains Mono", monospace; opacity: 0; background: var(--panel); }
+      .bad { color: var(--bad); } .ok { color: var(--ok); } .dim { color: var(--dim); } .ink { color: var(--ink); }
+      #body { padding: 34px 56px; font: 400 36px/58px "JetBrains Mono", monospace; }
+      .row { white-space: pre; height: 58px; opacity: 0; position: relative; }
+      .ps { color: var(--ps); font-weight: 700; }
+      .cmd { display: inline-block; vertical-align: top; }
+      .cur { position: absolute; left: 44px; top: 9px; width: 20px; height: 42px; background: var(--ink); }
+      .cap { position: absolute; left: 200px; right: 200px; top: 770px; height: 200px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 54px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; opacity: 0; }
+      #outro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; }
+      #o1 { font: 700 112px "JetBrains Mono", monospace; letter-spacing: -0.03em; opacity: 0; }
+      #o2 { font-size: 46px; font-weight: 400; color: var(--ink); opacity: 0; }
+      #o3 { font: 400 38px "JetBrains Mono", monospace; color: var(--ok); border: 2px solid var(--line); border-radius: 16px; padding: 18px 34px; background: var(--panel); opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080">
+      <div id="bg"></div>
+      <div id="hook" class="scene clip" data-start="0" data-duration="3" data-track-index="1">
+        <div class="h" id="h1">Old repo, old findings.</div>
+        <div class="h" id="h2">Only flag what's new.</div>
+      </div>
+      <div id="term" class="scene clip" data-start="2.9" data-duration="13.1" data-track-index="2">
+        <div id="win">
+          <div id="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span id="ttl">acme-api — zsh</span>
+            <div class="badge ok" id="b0" data-layout-allow-overlap>exit 0 · nothing new</div>
+          </div>
+          <div id="body">
+            <div class="row" id="r0"><span class="ps">$</span> <span class="cmd" id="c0">git-secret-scanner --history --write-baseline</span><span class="cur" id="k0"></span></div>
+            <div class="row dim" id="r1">336c504:.env: sensitive-file</div>
+            <div class="row dim" id="r2">336c504:.env:1: uri-credentials: … (10 chars)</div>
+            <div class="row dim" id="r3">336c504:src/config.rs:2: github-token: ghp_… (40 chars)</div>
+            <div class="row ink" id="r4">3 finding(s) recorded in .secret-scanner-baseline</div>
+            <div class="row" id="r5"><span class="ps">$</span> <span class="cmd" id="c5">git-secret-scanner --history</span><span class="cur" id="k5"></span></div>
+            <div class="row" id="r6"><span class="ps">$</span> <span class="cmd" id="c6">git-secret-scanner --history --range origin/main..HEAD --format sarif</span><span class="cur" id="k6"></span></div>
+          </div>
+        </div>
+        <div class="cap" id="p0" data-layout-allow-overlap>A fingerprint of every current finding. Never the secret itself.</div>
+        <div class="cap" id="p1" data-layout-allow-overlap>Later scans report only new findings.</div>
+        <div class="cap" id="p2" data-layout-allow-overlap>JSON or SARIF, for CI and GitHub code scanning.</div>
+      </div>
+      <div id="outro" class="scene clip" data-start="15.9" data-duration="4.1" data-track-index="3">
+        <div id="o1">git-secret-scanner</div>
+        <div id="o2">Finds secrets in a git repository before they are pushed.</div>
+        <div id="o3">cargo install --path .</div>
+      </div>
+      <audio id="music" class="clip" data-start="0" data-duration="20" data-track-index="10" data-volume="0.3" data-fade-out="1.5" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"></audio>
+      <audio id="a11" class="clip" data-start="3.40" data-duration="0.19" data-track-index="11" data-volume="0.45" src="assets/sfx/keyboard/keypress-001.wav"></audio>
+      <audio id="a12" class="clip" data-start="3.52" data-duration="0.19" data-track-index="12" data-volume="0.45" src="assets/sfx/keyboard/keypress-008.wav"></audio>
+      <audio id="a13" class="clip" data-start="3.64" data-duration="0.19" data-track-index="13" data-volume="0.45" src="assets/sfx/keyboard/keypress-015.wav"></audio>
+      <audio id="a14" class="clip" data-start="3.76" data-duration="0.19" data-track-index="14" data-volume="0.45" src="assets/sfx/keyboard/keypress-022.wav"></audio>
+      <audio id="a15" class="clip" data-start="3.88" data-duration="0.19" data-track-index="15" data-volume="0.45" src="assets/sfx/keyboard/keypress-029.wav"></audio>
+      <audio id="a16" class="clip" data-start="4.00" data-duration="0.19" data-track-index="16" data-volume="0.45" src="assets/sfx/keyboard/keypress-004.wav"></audio>
+      <audio id="a17" class="clip" data-start="4.12" data-duration="0.19" data-track-index="17" data-volume="0.45" src="assets/sfx/keyboard/keypress-011.wav"></audio>
+      <audio id="a18" class="clip" data-start="4.24" data-duration="0.19" data-track-index="18" data-volume="0.45" src="assets/sfx/keyboard/keypress-018.wav"></audio>
+      <audio id="a19" class="clip" data-start="4.36" data-duration="0.19" data-track-index="19" data-volume="0.45" src="assets/sfx/keyboard/keypress-025.wav"></audio>
+      <audio id="a20" class="clip" data-start="4.48" data-duration="0.19" data-track-index="20" data-volume="0.45" src="assets/sfx/keyboard/keypress-032.wav"></audio>
+      <audio id="a21" class="clip" data-start="8.20" data-duration="0.19" data-track-index="21" data-volume="0.45" src="assets/sfx/keyboard/keypress-007.wav"></audio>
+      <audio id="a22" class="clip" data-start="8.29" data-duration="0.19" data-track-index="22" data-volume="0.45" src="assets/sfx/keyboard/keypress-014.wav"></audio>
+      <audio id="a23" class="clip" data-start="8.38" data-duration="0.19" data-track-index="23" data-volume="0.45" src="assets/sfx/keyboard/keypress-021.wav"></audio>
+      <audio id="a24" class="clip" data-start="8.47" data-duration="0.19" data-track-index="24" data-volume="0.45" src="assets/sfx/keyboard/keypress-028.wav"></audio>
+      <audio id="a25" class="clip" data-start="8.56" data-duration="0.19" data-track-index="25" data-volume="0.45" src="assets/sfx/keyboard/keypress-003.wav"></audio>
+      <audio id="a26" class="clip" data-start="8.65" data-duration="0.19" data-track-index="26" data-volume="0.45" src="assets/sfx/keyboard/keypress-010.wav"></audio>
+      <audio id="a27" class="clip" data-start="8.74" data-duration="0.19" data-track-index="27" data-volume="0.45" src="assets/sfx/keyboard/keypress-017.wav"></audio>
+      <audio id="a28" class="clip" data-start="8.83" data-duration="0.19" data-track-index="28" data-volume="0.45" src="assets/sfx/keyboard/keypress-024.wav"></audio>
+      <audio id="a29" class="clip" data-start="8.92" data-duration="0.19" data-track-index="29" data-volume="0.45" src="assets/sfx/keyboard/keypress-031.wav"></audio>
+      <audio id="a30" class="clip" data-start="9.01" data-duration="0.19" data-track-index="30" data-volume="0.45" src="assets/sfx/keyboard/keypress-006.wav"></audio>
+      <audio id="a31" class="clip" data-start="9.29" data-duration="0.19" data-track-index="31" data-volume="0.7" src="assets/sfx/impact/impactSoft_medium_001.ogg"></audio>
+      <audio id="a32" class="clip" data-start="12.02" data-duration="0.19" data-track-index="32" data-volume="0.45" src="assets/sfx/keyboard/keypress-013.wav"></audio>
+      <audio id="a33" class="clip" data-start="12.15" data-duration="0.19" data-track-index="33" data-volume="0.45" src="assets/sfx/keyboard/keypress-020.wav"></audio>
+      <audio id="a34" class="clip" data-start="12.28" data-duration="0.19" data-track-index="34" data-volume="0.45" src="assets/sfx/keyboard/keypress-027.wav"></audio>
+      <audio id="a35" class="clip" data-start="12.41" data-duration="0.19" data-track-index="35" data-volume="0.45" src="assets/sfx/keyboard/keypress-002.wav"></audio>
+      <audio id="a36" class="clip" data-start="12.54" data-duration="0.19" data-track-index="36" data-volume="0.45" src="assets/sfx/keyboard/keypress-009.wav"></audio>
+      <audio id="a37" class="clip" data-start="12.67" data-duration="0.19" data-track-index="37" data-volume="0.45" src="assets/sfx/keyboard/keypress-016.wav"></audio>
+      <audio id="a38" class="clip" data-start="12.80" data-duration="0.19" data-track-index="38" data-volume="0.45" src="assets/sfx/keyboard/keypress-023.wav"></audio>
+      <audio id="a39" class="clip" data-start="12.93" data-duration="0.19" data-track-index="39" data-volume="0.45" src="assets/sfx/keyboard/keypress-030.wav"></audio>
+      <audio id="a40" class="clip" data-start="13.06" data-duration="0.19" data-track-index="40" data-volume="0.45" src="assets/sfx/keyboard/keypress-005.wav"></audio>
+      <audio id="a41" class="clip" data-start="13.19" data-duration="0.19" data-track-index="41" data-volume="0.45" src="assets/sfx/keyboard/keypress-012.wav"></audio>
+      <audio id="a42" class="clip" data-start="16.05" data-duration="0.19" data-track-index="42" data-volume="0.45" src="assets/sfx/impact/impactBell_heavy_000.ogg"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const inn = (id, t) => tl.fromTo(id, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, t);
+      inn("#h1", 0.25);
+      inn("#h2", 1.2);
+      tl.to(".h", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 2.7);
+      tl.fromTo("#win", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" }, 2.9);
+      tl.fromTo("#r0", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 3.1);
+      tl.fromTo("#c0", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.2, ease: "steps(45)" }, 3.4);
+      tl.fromTo("#k0", { x: 0 }, { x: 972.0, duration: 1.2, ease: "steps(45)" }, 3.4);
+      tl.to("#k0", { opacity: 0, duration: 0.05 }, 7.8999999999999995);
+      tl.fromTo("#r1", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 4.91);
+      tl.fromTo("#r2", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 5.03);
+      tl.fromTo("#r3", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 5.15);
+      tl.fromTo("#r4", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 5.5);
+      tl.fromTo("#p0", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 5.5);
+      tl.fromTo("#r5", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 7.8999999999999995);
+      tl.fromTo("#c5", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "steps(28)" }, 8.2);
+      tl.fromTo("#k5", { x: 0 }, { x: 604.8, duration: 0.9, ease: "steps(28)" }, 8.2);
+      tl.to("#k5", { opacity: 0, duration: 0.05 }, 11.719999999999999);
+      tl.fromTo("#b0", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 9.29);
+      tl.to("#p0", { opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in" }, 9.09);
+      tl.fromTo("#p1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 9.29);
+      tl.fromTo("#r6", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 11.719999999999999);
+      tl.fromTo("#c6", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.3, ease: "steps(69)" }, 12.02);
+      tl.fromTo("#k6", { x: 0 }, { x: 1490.4, duration: 1.3, ease: "steps(69)" }, 12.02);
+      tl.to("#k6", { opacity: 0, duration: 0.05 }, 16.3);
+      tl.to("#p1", { opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in" }, 12.350000000000001);
+      tl.fromTo("#p2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 12.55);
+      tl.to("#win", { opacity: 0, scale: 0.94, filter: "blur(10px)", duration: 0.3, ease: "power3.in" }, 15.6);
+      tl.to(".cap", { opacity: 0, duration: 0.2, ease: "power2.in" }, 15.6);
+      inn("#o1", 16.05);
+      inn("#o2", 16.6);
+      tl.fromTo("#o3", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 17.2);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
