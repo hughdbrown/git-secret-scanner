@@ -38,6 +38,18 @@ Exit code: `0` clean, `1` secrets found, `2` error.
 still in the history. If it reports one, rotate the secret; rewriting history is
 not enough once it has been pushed.
 
+## Demo videos
+
+Three 20-second videos in [`brag-output/`](brag-output/) show the main uses.
+Click a picture to play the video.
+
+| Pre-commit hook | History scan | Baseline and CI |
+| --- | --- | --- |
+| [![Pre-commit hook video](brag-output/1-pre-commit-hook/brag.jpg)](brag-output/1-pre-commit-hook/brag.mp4) | [![History scan video](brag-output/2-history/brag.jpg)](brag-output/2-history/brag.mp4) | [![Baseline and CI video](brag-output/3-baseline-ci/brag.jpg)](brag-output/3-baseline-ci/brag.mp4) |
+| `--install-hook` blocks a commit that contains a secret | `--history` finds a secret that was committed and later deleted | `--write-baseline` accepts old findings so CI reports only new ones |
+
+Music: Sascha Ende, ende.app (CC BY 4.0).
+
 ## Silencing false positives
 
 - Values containing `example`, `placeholder`, `changeme`, `${...}`, `<...>` and
