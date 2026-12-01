@@ -8,12 +8,12 @@ use std::io::{self, BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{ensure, Context, Result};
 use clap::{Parser, ValueEnum};
 use regex::Regex;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
-use rules::{Rules, is_fixture, redact, rules, scan_line, sensitive_file};
+use rules::{is_fixture, redact, rules, scan_line, sensitive_file, Rules};
 
 const IGNORE_FILE: &str = ".secret-scanner-ignore";
 const BASELINE_FILE: &str = ".secret-scanner-baseline";
